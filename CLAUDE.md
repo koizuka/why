@@ -74,3 +74,11 @@ cargo run -- <command> # 実行 (例: cargo run -- git)
 - Winget (Windows)
 - Scoop (Windows)
 - OS標準 (System)
+
+## Dependency Updates (Dependabot)
+
+- Dependabot は `cargo` と GitHub Actions を週次でチェック（どちらも 7 日 cooldown）
+- `.github/workflows/dependabot-auto-merge.yml` が Dependabot PR に auto-merge (merge commit) を設定する。**semver-major は除外**。必須チェック `All checks passed`（ruleset `main`）が通るとマージされる
+- リリースは `v*` タグ push 時のみなので、問題のある更新はリリース前に main 上で気づける
+- semver-major は手動でレビュー・マージ
+- CI に job を追加したら `ci.yml` の `all-checks` の `needs` にも追加すること
