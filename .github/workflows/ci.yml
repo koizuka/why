@@ -8,13 +8,10 @@ on:
       - 'LICENSE'
       - '.github/dependabot.yml'
       - '.claude/**'
+  # No paths-ignore here: "All checks passed" is a required status check,
+  # so it must report on every PR (docs-only PRs included).
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'LICENSE'
-      - '.github/dependabot.yml'
-      - '.claude/**'
 
 env:
   CARGO_TERM_COLOR: always
@@ -123,3 +120,33 @@ jobs:
 
       - name: Build release
         run: cargo build --release
+
+  # Aggregate result of all jobs above. Configure this single job as the
+  # required status check (ruleset "main") so individual jobs or matrix
+  # entries can change without re-editing the ruleset.
+  all-checks:
+    name: All checks passed
+    if: always()
+    needs:
+      - lint
+      - lint-windows
+      - lint-windows-run
+      - build
+      - release-dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify every required job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: |
+          set -euo pipefail
+          echo "Upstream results: $RESULTS"
+          IFS=',' read -ra arr <<< "$RESULTS"
+          for r in "${arr[@]}"; do
+            # lint-windows-run is skipped unless Windows-specific code changed.
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "::error::At least one required job did not succeed (got: $r)"
+              exit 1
+            fi
+          done
+          echo "All required jobs succeeded."
